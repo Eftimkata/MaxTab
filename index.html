@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        MaxTab.
+    </title>
+    <style>
+        :root {
+            --bg-color: #1c1c1e;
+            --card-color: #2c2c2e;
+            --text-primary: #ffffff;
+            --text-secondary: #8e8e93;
+            --accent-color: #0A84FF;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-stack);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Top Bar - Clock */
+        .top-bar {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+        }
+
+        #clock {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            letter-spacing: -0.2px;
+        }
+
+        /* Main Container */
+        .container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 32px;
+            padding: 20px;
+        }
+
+        /* Kagi Logo */
+        .kagi-logo {
+            margin-bottom: 8px;
+            fill: var(--text-primary);
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Search Bar */
+        .search-container {
+            width: 100%;
+            max-width: 600px;
+            position: relative;
+        }
+
+        .search-form {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-bar {
+            width: 100%;
+            height: 52px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid var(--glass-border);
+            border-radius: 26px;
+            padding: 3px 110px 0 10px;
+            color: var(--text-primary);
+            font-size: 17px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .search-bar:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.2);
+        }
+
+        .search-bar::placeholder {
+            color: var(--text-secondary);
+            text-align: left;
+        }
+
+
+        .search-button {
+            position: absolute;
+            right: 5px;
+            height: 40px;
+            width: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .search-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .search-button svg {
+            width: 20px;
+            height: 20px;
+            fill: var(--text-primary);
+        }
+
+        /* Favorites Grid */
+        .favorites-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            width: 100%;
+            justify-content: center;
+            max-width: 700px;
+            margin-top: 24px;
+        }
+
+        .favorite-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            gap: 12px;
+            width: 80px;
+            position: relative;
+            transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        .favorite-item:hover {
+            transform: scale(1.05);
+        }
+
+        .icon-wrapper {
+            width: 64px;
+            height: 64px;
+            background-color: var(--card-color);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transition: background-color 0.2s;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .icon-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            padding: 12px;
+        }
+
+        .favorite-item:hover .icon-wrapper {
+            background-color: #3a3a3c;
+        }
+
+        .favorite-label {
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 400;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 20px;
+            height: 20px;
+            background: #ff3b30;
+            border-radius: 50%;
+            color: white;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 10;
+            border: 2px solid var(--bg-color);
+        }
+
+        .favorite-item:hover .delete-btn {
+            display: flex;
+        }
+
+        .add-site-btn {
+            cursor: pointer;
+        }
+
+        .add-site-btn .icon-wrapper {
+            background: transparent;
+            border: 2px dashed var(--text-secondary);
+            color: var(--text-secondary);
+            font-size: 32px;
+            box-shadow: none;
+        }
+
+        .add-site-btn:hover .icon-wrapper {
+            border-color: var(--text-primary);
+            color: var(--text-primary);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+            z-index: 100;
+        }
+
+        .modal {
+            background: var(--card-color);
+            width: 400px;
+            border-radius: 18px;
+            padding: 24px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-header {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 0 12px;
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn {
+            flex: 1;
+            height: 40px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: opacity 0.2s;
+        }
+
+        .btn-cancel {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+
+        .btn-save {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .btn:hover {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="top-bar">
+        <div id="clock">10:15 AM</div>
+    </div>
+
+    <main class="container">
+        <!-- Kagi Logo (SVG from Wikipedia/Public Domain) -->
+        <div class="kagi-logo">
+            <img src="./kagi-logo.png" alt="Kagi Logo" width="280" height="160">
+        </div>
+
+        <div class="search-container">
+            <form id="search-form" class="search-form">
+                <input type="text" class="search-bar" placeholder="Search with Kagi" autofocus spellcheck="false">
+                <button type="submit" class="search-button">
+                    <svg viewBox="0 0 24 24">
+                        <path
+                            d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                    </svg>
+                </button>
+            </form>
+        </div>
+
+        <div class="favorites-grid" id="favorites-grid">
+            <!-- Pinned items will be injected here -->
+            <div class="favorite-item add-site-btn" id="add-site-btn">
+                <div class="icon-wrapper">+</div>
+                <span class="favorite-label">Add Site</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Customization Modal -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">Add Pinned Site</div>
+            <div class="form-group">
+                <label>Website URL</label>
+                <input type="text" id="site-url" placeholder="https://example.com">
+            </div>
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="site-name" placeholder="Example">
+            </div>
+            <div class="form-group">
+                <label>Icon (Emoji or leave blank for logo)</label>
+                <input type="text" id="site-icon" placeholder="🚀">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" id="modal-cancel">Cancel</button>
+                <button class="btn btn-save" id="modal-save">Add Site</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Persistence
+        let favorites = JSON.parse(localStorage.getItem('max-new-tab-sites')) || [
+            { name: 'YouTube', url: 'https://youtube.com', icon: '📺' },
+            { name: 'GitHub', url: 'https://github.com', icon: '🐙' },
+            { name: 'Reddit', url: 'https://reddit.com', icon: '🤖' },
+            { name: 'Twitter', url: 'https://twitter.com', icon: '🐦' }
+        ];
+
+        const grid = document.getElementById('favorites-grid');
+        const addBtn = document.getElementById('add-site-btn');
+        const modal = document.getElementById('modal-overlay');
+        const cancelBtn = document.getElementById('modal-cancel');
+        const saveBtn = document.getElementById('modal-save');
+
+        function renderFavorites() {
+            // Clear existing except the Add button
+            document.querySelectorAll('.favorite-item:not(.add-site-btn)').forEach(el => el.remove());
+
+            favorites.forEach((site, index) => {
+                const item = document.createElement('a');
+                item.href = site.url;
+                item.className = 'favorite-item';
+
+                const iconWrapper = document.createElement('div');
+                iconWrapper.className = 'icon-wrapper';
+
+                if (site.icon && site.icon.length < 3) {
+                    iconWrapper.textContent = site.icon;
+                } else {
+                    const img = document.createElement('img');
+                    // Using clearbit for high-quality logos or fallback to favicon
+                    const domain = new URL(site.url).hostname;
+                    img.src = `https://logo.clearbit.com/${domain}?size=128`;
+                    img.onerror = () => {
+                        img.src = `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+                    };
+                    iconWrapper.appendChild(img);
+                }
+
+                const label = document.createElement('span');
+                label.className = 'favorite-label';
+                label.textContent = site.name;
+
+                const deleteBtn = document.createElement('div');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.innerHTML = '×';
+                deleteBtn.onclick = (e) => {
+                    e.preventDefault();
+                    favorites.splice(index, 1);
+                    saveToStorage();
+                    renderFavorites();
+                };
+
+                item.appendChild(deleteBtn);
+                item.appendChild(iconWrapper);
+                item.appendChild(label);
+                grid.insertBefore(item, addBtn);
+            });
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('max-new-tab-sites', JSON.stringify(favorites));
+        }
+
+        // Modal Logic
+        addBtn.onclick = () => modal.style.display = 'flex';
+        cancelBtn.onclick = () => modal.style.display = 'none';
+        window.onclick = (e) => { if (e.target == modal) modal.style.display = 'none'; };
+
+        saveBtn.onclick = () => {
+            let url = document.getElementById('site-url').value.trim();
+            const name = document.getElementById('site-name').value.trim();
+            const icon = document.getElementById('site-icon').value.trim();
+
+            if (!url || !name) return alert('Please enter both URL and Name');
+            if (!url.startsWith('http')) url = 'https://' + url;
+
+            favorites.push({ name, url, icon });
+            saveToStorage();
+            renderFavorites();
+            modal.style.display = 'none';
+            // Reset form
+            document.getElementById('site-url').value = '';
+            document.getElementById('site-name').value = '';
+            document.getElementById('site-icon').value = '';
+        };
+
+        // Update Clock
+        function updateClock() {
+            const clock = document.getElementById('clock');
+            const now = new Date();
+            let hours = now.getHours();
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12 || 12;
+            clock.textContent = `${hours}:${minutes} ${ampm}`;
+        }
+
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Search Redirect
+        const searchForm = document.getElementById('search-form');
+        const searchInput = document.querySelector('.search-bar');
+
+        searchForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const query = searchInput.value.trim();
+            if (query) {
+                if (/^(http|https):\/\/[^ "]+$/.test(query) || (query.includes('.') && !query.includes(' '))) {
+                    const url = query.startsWith('http') ? query : `https://${query}`;
+                    window.location.href = url;
+                } else {
+                    window.location.href = `https://kagi.com/search?q=${encodeURIComponent(query)}`;
+                }
+            }
+        });
+
+        // Initialize
+        renderFavorites();
+    </script>
+</body>
+
+</html>
